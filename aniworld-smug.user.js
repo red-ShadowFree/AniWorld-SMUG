@@ -1,25 +1,25 @@
 // ==UserScript==
-// @name         AniWorld: SMUG
-// @name:de      AniWorld: SMUG
-// @namespace    https://github.com/red-ShadowFree/AniWorld-SMUG
-// @version      1.0.0
-// @description  A few additions/changes to AniWorld.
+// @name           AniWorld: SMUG
+// @name:de        AniWorld: SMUG
+// @namespace      https://github.com/red-ShadowFree/AniWorld-SMUG
+// @version        1.0.0
+// @description    A few additions/changes to AniWorld.
 // @description:de Ein paar Ergänzungen/Änderungen an AniWorld.
-// @author       gold_ShadowFree_
-// @license      MIT
-// @homepageURL  https://github.com/red-ShadowFree/AniWorld-SMUG
-// @supportURL   https://github.com/red-ShadowFree/AniWorld-SMUG/issues
-// @match        *://*/*
-// @run-at       document-start
-// @grant        GM_addStyle
-// @grant        unsafeWindow
-// @grant        GM_xmlhttpRequest
-// @grant        GM_getValue
-// @grant        GM_setValue
-// @grant        GM_deleteValue
-// @grant        GM_registerMenuCommand
-// @connect      graphql.anilist.co
-// @connect      api.aniskip.com
+// @author         gold_ShadowFree_
+// @license        MIT
+// @homepageURL    https://github.com/red-ShadowFree/AniWorld-SMUG
+// @supportURL     https://github.com/red-ShadowFree/AniWorld-SMUG/issues
+// @match          *://*/*
+// @run-at         document-start
+// @grant          GM_addStyle
+// @grant          unsafeWindow
+// @grant          GM_xmlhttpRequest
+// @grant          GM_getValue
+// @grant          GM_setValue
+// @grant          GM_deleteValue
+// @grant          GM_registerMenuCommand
+// @connect        graphql.anilist.co
+// @connect        api.aniskip.com
 // ==/UserScript==
 
 (() => {
@@ -67,6 +67,19 @@
   const tellFrames = () => {
     for (const frame of document.getElementsByTagName('iframe')) post(frame.contentWindow, 'activity');
   };
+  const safely = (step) => {
+    try {
+      step();
+    } catch (error) {
+      console.warn('[rbf]', error);
+    }
+  };
+  const claim = (part) => {
+    const key = `__rbf_${part}`;
+    if (unsafeWindow[key]) return false;
+    unsafeWindow[key] = true;
+    return true;
+  };
   const listen = (type, handler, target = document) =>
     target.addEventListener(type, handler, { capture: true, passive: true });
 
@@ -91,6 +104,8 @@
 
   // ===== AniWorld page =====
   function runAniWorld() {
+    if (!claim('site')) return;
+    console.info('[rbf] AniWorld page active');
     const BUTTONS = 'button[data-play-url][data-provider-name]';
     const ACTIVE = '.active, .is-active, .selected, [aria-pressed="true"], [aria-selected="true"], [aria-current="true"]';
     const SERIES = ['TV', 'TV_SHORT', 'ONA'];
@@ -134,6 +149,7 @@
       for (const pattern of PRIORITY) {
         const match = sameLanguage.find((b) => pattern.test(b.dataset.providerName));
         if (match) {
+          console.info(`[rbf] Hoster: ${match.dataset.providerName} (${language})`);
           if (match !== active) match.click();
           return;
         }
@@ -256,12 +272,23 @@
       return { malId, episode, hasNext: !!nextEpisode() };
     };
 
+    const safeNext = () => {
+      try {
+        return nextEpisode();
+      } catch {
+        return '';
+      }
+    };
+
     let cache = { path: '', promise: null };
     onMessage(async ({ type }, source) => {
       if (type === 'who') {
         post(source, 'yes');
       } else if (type === 'info?') {
-        if (cache.path !== location.pathname) cache = { path: location.pathname, promise: lookup() };
+        if (cache.path !== location.pathname) {
+          const failed = () => ({ malId: 0, episode: 0, hasNext: !!safeNext() });
+          cache = { path: location.pathname, promise: lookup().catch(failed) };
+        }
         post(source, 'info', await cache.promise);
       } else if (type === 'next') {
         const url = nextEpisode();
@@ -301,6 +328,8 @@
 
   // ===== Player (runs only once a video player was found) =====
   function startPlayer() {
+    if (!claim('player')) return null;
+    console.info(`[rbf] Player found on ${hostname}`);
     const CONTROLS =
       'button, a, input, select, textarea, [role="button"], [role="slider"], [role="menuitem"], [role="menuitemradio"]';
     const NO_RING = '{ outline: none !important; box-shadow: none !important; border-radius: 0 !important; }';
@@ -427,6 +456,7 @@
       const best = options.reduce((a, b) => (b.height - a.height || b.bitrate - a.bitrate) > 0 ? b : a);
       if (!best.height) return;
       applied.set(player, signature);
+      console.info(`[rbf] Quality: ${best.label}`);
       best.select();
     };
 
@@ -453,6 +483,7 @@
       })
         .then(({ results = [] }) => {
           const isCredits = (x) => x.skipType.endsWith('ed');
+          console.info(`[rbf] Skip times: ${results.length} segment(s)`);
           intros = results.filter((x) => !isCredits(x));
           const credits = results.filter((x) => isCredits(x) && x.interval.startTime > length / 2);
           const runToEnd =
@@ -576,10 +607,10 @@
 
     const tick = () => {
       if (ticks++ % 5 === 0) {
-        document.querySelectorAll('.jwplayer').forEach(selectHighestQuality);
-        autoplay();
+        safely(() => document.querySelectorAll('.jwplayer').forEach((p) => safely(() => selectHighestQuality(p))));
+        safely(autoplay);
       }
-      if (!isTop) updateButtons();
+      if (!isTop) safely(updateButtons);
     };
     setInterval(tick, TICK_MS);
     if (!isTop) post(window.top, 'autoplay?');
@@ -611,7 +642,7 @@
     const container = document.querySelector('.jwplayer, .jw8-player-shell, .video-js');
     if (knownHoster ? !container && !document.querySelector('video') : !container) return;
     if (trusted || document.querySelector('.jw8-player-shell, #QualityText')) {
-      player = startPlayer();
+      player = startPlayer() || {};
     } else if (!asked && !isTop) {
       asked = true;
       post(window.top, 'who');
@@ -626,10 +657,10 @@
       detect();
     } else if (message.type === 'activity') {
       if (isTop) return;
-      player?.markActive();
+      player?.markActive?.();
       tellFrames();
     } else {
-      player?.receive(message);
+      player?.receive?.(message);
     }
   });
 
