@@ -2,7 +2,7 @@
 // @name           AniWorld: SMUG
 // @name:de        AniWorld: SMUG
 // @namespace      https://github.com/red-ShadowFree/AniWorld-SMUG
-// @version        1.0.0
+// @version        1.0.1
 // @description    A few additions/changes to AniWorld.
 // @description:de Ein paar Ergänzungen/Änderungen an AniWorld.
 // @author         gold_ShadowFree_
