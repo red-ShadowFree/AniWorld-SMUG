@@ -5,11 +5,11 @@
 
 ## Features
 
-- **Hoster Priority** Selects the first available hoster in this order (by default): **FileMoon/Byse --> VOE --> DoodStream --> Vidmoly**. The language you are watching in is hopefully kept.
-- **Highest Quality** Selects the highest resolution. It is applied once per set of quality levels, so a manual change is not overridden.
-- **FileMoon --> Byse Redirect** Forwards `filemoon.to/…` to `bysezejataos.com/…` (because, for some reason, not all redirect links for FileMoon have been updated).
-- **Skip Intro / Skip Recap** Like Netflix. The **S** key skips as well.
-- **Watch Credits / Next Episode** Like Netflix.
+- **Hoster Priority:** Selects the first available hoster in this order (by default): **FileMoon/Byse --> VOE --> DoodStream --> Vidmoly**. The language you are watching in is hopefully kept.
+- **Highest Quality:** Selects the highest resolution. It is applied once per set of quality levels, so a manual change is not overridden.
+- **FileMoon --> Byse Redirect:** Forwards `filemoon.to/…` to `bysezejataos.com/…` (because, for some reason, not all redirect links for FileMoon have been updated).
+- **Skip Intro / Skip Recap:** Like Netflix. The **S** key skips as well.
+- **Watch Credits / Next Episode:** Like Netflix.
 - **Some other small fixes**
 
 ## Installation
@@ -22,14 +22,14 @@
 
 ## Configuration
 
-Timings are constants at the top of [`aniworld-smug.user.js`](aniworld-smug.user.js), in the `Settings` block:
+Timings are constants at the top of [`aniworld-smug.user.js`](aniworld-smug.user.js), in the `Settings` block.
 Edits are overwritten by updates unless your userscript manager is set to keep local changes.
 
 ## How it works
 
-**Redirecting** AniWorld's `/r?t=…` links carry an encrypted token, so the script cannot rewrite them in advance. It acts after the browser has arrived at `filemoon.to`.
+**Redirecting:** AniWorld's `/r?t=…` links carry an encrypted token, so the script cannot rewrite them in advance. It acts after the browser has arrived at `filemoon.to`.
 
-**Season Mapping** AniList and MyAnimeList list each season separately. The script walks the sequel chain, treats "Part 2" and "Cour 2" as the same season, and caches the result per anime and season. Wrong guesses can be corrected with the **Set MyAnimeList id for this season** command in your userscript manager's menu on an episode page.
+**Season Mapping:** AniList and MyAnimeList list each season separately. The script walks the sequel chain, treats "Part 2" and "Cour 2" as the same season, and caches the result per anime and season. Wrong guesses can be corrected with the **Set MyAnimeList id for this season** command in your userscript manager's menu on an episode page.
 
 ## Privacy and Permissions
 
